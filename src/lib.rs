@@ -11,10 +11,12 @@ use docklet_driver_api::{
     ColumnInfo, ConnectionConfig, ConnectionId, ConnectionSummary, ConstraintInfo, ConstraintKind,
     DatabaseDriver, DatabaseError, DatabaseKind, ExportedDdl, ForeignKeyTarget, IndexColumn,
     IndexInfo, ObjectKind, QueryColumn, QueryId, QueryRequest, QueryResult, QueryRow,
-    ReferencingKey, SchemaInfo, SchemaObject, Secret, TableDescription, TableDetails, TableInfo,
+    ReferencingKey, SchemaInfo, SchemaObject, Secret, SslMode, TableDescription, TableDetails, TableInfo,
     TableStats, TriggerInfo, Value,
 };
+use native_tls::TlsConnector;
 use postgres::{CancelToken, Client, Config, NoTls, SimpleQueryMessage};
+use postgres_native_tls::MakeTlsConnector;
 
 struct Session {
     client: Mutex<Client>,
@@ -30,6 +32,7 @@ impl Session {
         database: &str,
         user: &str,
         password: Option<&str>,
+        ssl_mode: SslMode,
     ) -> Result<Self, DatabaseError> {
         if host.trim().is_empty() {
             return Err(DatabaseError::InvalidConfig {
@@ -60,7 +63,27 @@ impl Session {
         if let Some(pw) = password {
             cfg.password(pw);
         }
-        let client = cfg.connect(NoTls).map_err(connect_error)?;
+        let client = match ssl_mode {
+            SslMode::Disable => {
+                cfg.ssl_mode(postgres::config::SslMode::Disable);
+                cfg.connect(NoTls).map_err(connect_error)?
+            }
+            SslMode::Prefer | SslMode::Require => {
+                cfg.ssl_mode(if ssl_mode == SslMode::Require {
+                    postgres::config::SslMode::Require
+                } else {
+                    postgres::config::SslMode::Prefer
+                });
+                let connector = TlsConnector::builder()
+                    .danger_accept_invalid_certs(true)
+                    .build()
+                    .map_err(|e| DatabaseError::ConnectionFailed {
+                        message: format!("TLS 初始化失败：{e}"),
+                    })?;
+                cfg.connect(MakeTlsConnector::new(connector))
+                    .map_err(connect_error)?
+            }
+        };
         let cancel_token = client.cancel_token();
         Ok(Self {
             client: Mutex::new(client),
@@ -310,13 +333,14 @@ impl DatabaseDriver for PostgresDriver {
         config: ConnectionConfig,
         secret: Option<Secret>,
     ) -> Result<ConnectionSummary, DatabaseError> {
-        let (host, port, database, user) = match config {
+        let (host, port, database, user, ssl_mode) = match config {
             ConnectionConfig::Postgres {
                 host,
                 port,
                 database,
                 user,
-            } => (host, port, database, user),
+                ssl_mode,
+            } => (host, port, database, user, ssl_mode.unwrap_or_default()),
             other => {
                 return Err(DatabaseError::InvalidConfig {
                     message: format!("expected a Postgres config, got {:?}", other.kind()),
@@ -329,6 +353,7 @@ impl DatabaseDriver for PostgresDriver {
             &database,
             &user,
             secret.as_ref().map(|s| s.expose()),
+            ssl_mode,
         )?);
         let server_version = session.server_version();
         let id = ConnectionId(format!(
@@ -351,13 +376,14 @@ impl DatabaseDriver for PostgresDriver {
         config: ConnectionConfig,
         secret: Option<Secret>,
     ) -> Result<ConnectionSummary, DatabaseError> {
-        let (host, port, database, user) = match config {
+        let (host, port, database, user, ssl_mode) = match config {
             ConnectionConfig::Postgres {
                 host,
                 port,
                 database,
                 user,
-            } => (host, port, database, user),
+                ssl_mode,
+            } => (host, port, database, user, ssl_mode.unwrap_or_default()),
             other => {
                 return Err(DatabaseError::InvalidConfig {
                     message: format!("expected a Postgres config, got {:?}", other.kind()),
@@ -370,6 +396,7 @@ impl DatabaseDriver for PostgresDriver {
             &database,
             &user,
             secret.as_ref().map(|s| s.expose()),
+            ssl_mode,
         )?;
         Ok(ConnectionSummary {
             id: ConnectionId("test".into()),

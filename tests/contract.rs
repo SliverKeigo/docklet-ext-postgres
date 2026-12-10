@@ -15,6 +15,7 @@ fn kind_and_config_validation() {
         port: 3306,
         database: None,
         user: "root".into(),
+        ssl_mode: None,
     };
     assert!(matches!(
         block_on(driver.connect(wrong, None)),
@@ -26,6 +27,7 @@ fn kind_and_config_validation() {
         port: 5432,
         database: "postgres".into(),
         user: "postgres".into(),
+        ssl_mode: None,
     };
     assert!(matches!(
         block_on(driver.connect(empty_host, None)),
