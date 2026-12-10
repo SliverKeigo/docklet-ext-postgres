@@ -1,0 +1,10 @@
+{
+  "id": "postgres",
+  "kind": "postgres",
+  "name": "PostgreSQL",
+  "description": "PostgreSQL 10 至 17（纯 Rust 实现，无需 libpq 客户端）",
+  "version": "0.1.0",
+  "apiVersion": "0.1.2",
+  "executable": "docklet-driver-postgres",
+  "settings": []
+}

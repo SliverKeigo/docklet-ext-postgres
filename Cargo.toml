@@ -1,0 +1,20 @@
+[package]
+name = "docklet-ext-postgres"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "PostgreSQL driver for Docklet"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[[bin]]
+name = "docklet-driver-postgres"
+path = "src/main.rs"
+
+[dependencies]
+async-trait = "0.1"
+docklet-driver-api = { git = "https://github.com/SliverKeigo/docklet-driver-api.git", tag = "v0.1.2", features = ["protocol"] }
+postgres = "0.19"
+
+[dev-dependencies]
+futures-executor = "0.3"
