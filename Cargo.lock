@@ -148,8 +148,8 @@ dependencies = [
 
 [[package]]
 name = "docklet-driver-api"
-version = "0.1.3"
-source = "git+https://github.com/SliverKeigo/docklet-driver-api.git?tag=v0.1.3#0b0c2bbd684b6ce9f9a9d5c5af42bd565a4132cd"
+version = "0.1.4"
+source = "git+https://github.com/SliverKeigo/docklet-driver-api.git?tag=v0.1.4#848dd85782b6bef42b9a6c8127d50b96b2c344a9"
 dependencies = [
  "async-trait",
  "futures-executor",
@@ -160,7 +160,7 @@ dependencies = [
 
 [[package]]
 name = "docklet-ext-postgres"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "async-trait",
  "docklet-driver-api",
